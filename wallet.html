@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Digital Wallet</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for better mobile experience and feel */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        /* Custom scrollbar for history */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background-color: #d1d5db;
+            border-radius: 3px;
+        }
+        /* Style for the transaction items */
+        .txn-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #e5e7eb;
+        }
+    </style>
+</head>
+<body class="p-4">
+
+    <!-- Main Wallet Container -->
+    <div id="wallet-app" class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 hidden">
+        
+        <!-- Digital Card / Balance Display (SILVER PLATINUM THEME) -->
+        <div class="p-6 rounded-xl shadow-lg mb-6 text-gray-800" 
+             style="background: linear-gradient(135deg, #e2e2e2 0%, #ffffff 50%, #d1d1d1 100%); border: 1px solid #c0c0c0;">
+            <div class="flex justify-between items-center mb-4">
+                <span class="text-xs opacity-75">*** DIGITAL WALLET SIM ***</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-9 0h1a2 2 0 012 2v2a2 2 0 01-2 2H5a2 2 0 01-2-2v-2a2 2 0 012-2z" />
+                </svg>
+            </div>
+            
+            <!-- Balance and Toggle Section -->
+            <p class="text-sm font-light">Current Balance</p>
+            <div class="flex items-center space-x-3 mb-4">
+                <h1 id="balance-display" class="text-4xl font-extrabold tracking-widest">********</h1>
+                <button onclick="toggleBalanceVisibility()" id="balance-toggle-btn" 
+                        class="text-gray-600 hover:text-gray-900 transition focus:outline-none text-2xl" 
+                        title="Show Balance">
+                    <!-- Closed Eye Unicode Icon -->
+                    👁️‍🗨️
+                </button>
+            </div>
+            
+            <div class="flex justify-between items-center text-xs opacity-80">
+                <!-- Wallet ID and Mobile Number Display -->
+                <div>
+                    <span id="wallet-id-display">ID: 8675309...</span>
+                    <span id="mobile-display" class="ml-3"></span>
+                </div>
+                
+                <button id="copy-id-btn" onclick="copyWalletId()" 
+                        class="px-2 py-1 bg-gray-600 hover:bg-gray-700 text-white rounded-lg text-xs transition">
+                    Copy ID
+                </button>
+            </div>
+        </div>
+        
+        <!-- Action Buttons Panel (Changed to 2x2 Grid) -->
+        <div class="grid grid-cols-2 gap-4 mb-6">
+            <!-- Deposit -->
+            <button onclick="openDepositModal()" class="bg-green-500 hover:bg-green-600 text-white font-semibold py-3 px-4 rounded-lg transition shadow-md flex flex-col items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                </svg>
+                Deposit
+            </button>
+            
+            <!-- Receive (NEW: QR Code - Dark Accent) -->
+            <button onclick="openReceiveModal()" class="bg-gray-800 hover:bg-gray-700 text-white font-semibold py-3 px-4 rounded-lg transition shadow-md flex flex-col items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 16v-4m0 0l-2 2m2-2l2 2m0-6V4m0 0l2 2m-2-2l-2 2M4 16h16M4 4h16" />
+                </svg>
+                Receive
+            </button>
+
+            <!-- Send -->
+            <button onclick="openSendModal()" class="bg-red-500 hover:bg-red-600 text-white font-semibold py-3 px-4 rounded-lg transition shadow-md flex flex-col items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                </svg>
+                Send
+            </button>
+            
+            <!-- Request (Simulated) -->
+            <button onclick="openRequestModal()" class="bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 px-4 rounded-lg transition shadow-md flex flex-col items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                </svg>
+                Request
+            </button>
+        </div>
+
+        <!-- Spending Summary and Chart (NEW) -->
+        <div id="spending-summary" class="mb-6 p-4 bg-gray-100 rounded-lg shadow-inner">
+            <h2 class="text-lg font-bold text-gray-800 mb-3">Spending Overview</h2>
+            <!-- Chart rendered here by JS -->
+            <div id="chart-container" class="w-full h-8 flex items-center bg-white rounded-full overflow-hidden border border-gray-300">
+                <!-- Bars rendered here -->
+            </div>
+            <div id="summary-labels" class="flex justify-between text-xs mt-2">
+                <!-- Labels rendered here -->
+            </div>
+        </div>
+
+        <!-- Utility Bar (Save/Reset PIN) -->
+        <div class="flex justify-between space-x-3 mb-6 p-3 bg-gray-100 rounded-lg">
+             <button onclick="saveWalletData()" class="flex-1 bg-gray-600 hover:bg-gray-700 text-white font-medium py-2 px-3 text-sm rounded-lg transition">
+                Save Data
+            </button>
+             <button onclick="resetPinModal()" class="flex-1 bg-yellow-500 hover:bg-yellow-600 text-white font-medium py-2 px-3 text-sm rounded-lg transition">
+                Change PIN
+            </button>
+        </div>
+
+
+        <!-- Transaction History -->
+        <h2 class="text-xl font-bold mb-3 text-gray-800">Recent Activity</h2>
+        <div id="history-list" class="h-48 overflow-y-scroll custom-scrollbar p-3 border border-gray-200 rounded-lg">
+            <!-- Transactions will be inserted here -->
+        </div>
+
+    </div>
+
+    <!-- Modals (Hidden by Default) -->
+
+    <!-- Generic Modal Structure -->
+    <div id="modal-backdrop" class="fixed inset-0 bg-gray-900 bg-opacity-50 hidden items-center justify-center">
+        <div id="modal-content" class="bg-white p-6 rounded-xl shadow-2xl w-full max-w-xs transform scale-100 transition-all duration-300">
+            <!-- Content filled by JavaScript -->
+        </div>
+    </div>
+
+
+    <!-- JavaScript Logic -->
+    <script>
+        // --- Core Wallet State ---
+        let balance = 1000.00; // Default Starting Balance
+        let transactions = [];
+        let pin = '1234'; // Default PIN
+        let mobileNumber = '555-123-4567'; // New state variable
+        let isBalanceVisible = false; // New state for visibility toggle
+        let totalDeposits = 0.00; // NEW: Track total deposits
+        let totalSpends = 0.00;   // NEW: Track total spends
+
+        // Simulated Contact List (Name, Mobile, Wallet ID prefix)
+        const CONTACTS = [
+            { name: "Jane Doe", mobile: "555-987-6543", walletIdPrefix: "A8C4" },
+            { name: "Acme Corp", mobile: "555-500-1000", walletIdPrefix: "B1E9" },
+            { name: "Coffee Shop", mobile: "555-333-2222", walletIdPrefix: "C3F7" }
+        ];
+
+
+        // --- Data Persistence (Simulating Database) ---
+
+        const STORAGE_KEY = 'digitalWalletSimData';
+
+        function loadWalletData() {
+            try {
+                const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
+                if (data) {
+                    balance = data.balance || 1000.00;
+                    transactions = data.transactions || [];
+                    pin = data.pin || '1234';
+                    mobileNumber = data.mobileNumber || '555-123-4567';
+                    totalDeposits = data.totalDeposits || 0.00; // NEW
+                    totalSpends = data.totalSpends || 0.00;     // NEW
+                    // We don't load isBalanceVisible, it defaults to false on load
+                }
+            } catch (e) {
+                console.error("Error loading wallet data:", e);
+                // Fallback to defaults
+            }
+        }
+
+        function saveWalletData() {
+            const data = { balance, transactions, pin, mobileNumber, totalDeposits, totalSpends }; // UPDATED
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            showMessageBox("Data Saved", "Wallet data (balance, history, PIN, mobile) saved locally in your browser.");
+        }
+
+        // --- UI Update Functions ---
+
+        function formatCurrency(amount) {
+            return `$${amount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`;
+        }
+        
+        function toggleBalanceVisibility() {
+            if (isBalanceVisible) {
+                // HIDE: No PIN needed to hide the balance
+                isBalanceVisible = false;
+                updateBalanceDisplay();
+            } else {
+                // SHOW: Must perform a PIN check first
+                pinCheckForVisibility();
+            }
+        }
+
+        function updateBalanceDisplay() {
+            const displayElement = document.getElementById('balance-display');
+            const toggleButton = document.getElementById('balance-toggle-btn');
+            
+            if (isBalanceVisible) {
+                displayElement.textContent = formatCurrency(balance);
+                toggleButton.innerHTML = '👁️'; // Open Eye
+                toggleButton.title = 'Hide Balance';
+                displayElement.classList.remove('tracking-widest'); // Show currency normally
+            } else {
+                displayElement.textContent = '********';
+                toggleButton.innerHTML = '👁️‍🗨️'; // Closed Eye
+                toggleButton.title = 'Show Balance';
+                displayElement.classList.add('tracking-widest'); // Use wide spacing for hidden text
+            }
+        }
+
+        function updateSpendingSummary() { // NEW FUNCTION
+            const chartContainer = document.getElementById('chart-container');
+            const summaryLabels = document.getElementById('summary-labels');
+            chartContainer.innerHTML = '';
+            summaryLabels.innerHTML = '';
+
+            const grandTotal = totalDeposits + totalSpends;
+
+            if (grandTotal === 0) {
+                summaryLabels.innerHTML = '<span class="text-center w-full block">No activity yet to show summary.</span>';
+                return;
+            }
+
+            const depositPercent = (totalDeposits / grandTotal) * 100;
+            const spendPercent = (totalSpends / grandTotal) * 100;
+            
+            // Calculate a third segment to fill the space if deposit/spend don't total 100%
+            const remainingPercent = 100 - (depositPercent + spendPercent);
+            
+            // Render Deposit Bar (Green)
+            chartContainer.innerHTML += `
+                <div style="width: ${depositPercent}%;" class="h-full bg-green-500 transition-all duration-500" title="Deposited: ${formatCurrency(totalDeposits)}"></div>
+            `;
+            // Render Spend Bar (Red)
+            chartContainer.innerHTML += `
+                <div style="width: ${spendPercent}%;" class="h-full bg-red-500 transition-all duration-500" title="Spent: ${formatCurrency(totalSpends)}"></div>
+            `;
+            // Render remaining space (if any, though should be 0%)
+            if (remainingPercent > 0) {
+                 chartContainer.innerHTML += `
+                    <div style="width: ${remainingPercent}%;" class="h-full bg-gray-200 transition-all duration-500" title="Unaccounted"></div>
+                `;
+            }
+
+            // Render Labels
+            summaryLabels.innerHTML = `
+                <div class="text-green-600 font-semibold">Deposits: ${formatCurrency(totalDeposits)} (${depositPercent.toFixed(1)}%)</div>
+                <div class="text-red-600 font-semibold">Spends: ${formatCurrency(totalSpends)} (${spendPercent.toFixed(1)}%)</div>
+            `;
+        }
+
+        function updateUI() {
+            updateBalanceDisplay();
+            updateHistory();
+            updateSpendingSummary(); // NEW CALL
+        }
+
+        function updateHistory() {
+            const historyList = document.getElementById('history-list');
+            historyList.innerHTML = ''; 
+            
+            // Display most recent first (like a real app)
+            transactions.slice().reverse().forEach(txn => {
+                let colorClass = 'text-gray-800';
+                if (txn.type === 'deposit') {
+                    colorClass = 'text-green-600';
+                } else if (txn.type === 'send') {
+                    colorClass = 'text-red-600';
+                } else if (txn.type === 'request') {
+                    colorClass = 'text-blue-600';
+                }
+
+                const amountText = txn.amount ? formatCurrency(txn.amount) : '';
+
+                const item = document.createElement('div');
+                item.className = 'txn-item';
+                item.innerHTML = `
+                    <div class="font-medium">
+                        ${txn.description}
+                        <div class="text-xs text-gray-400">${txn.date}</div>
+                    </div>
+                    <div class="font-bold ${colorClass}">
+                        ${txn.type === 'send' ? '-' : (txn.type === 'deposit' ? '+' : '')}${amountText}
+                    </div>
+                `;
+                historyList.appendChild(item);
+            });
+        }
+
+        // --- Transaction Logic ---
+
+        function addTransaction(type, description, amount = 0) {
+            if (type === 'deposit') { // NEW
+                totalDeposits += amount;
+            } else if (type === 'send') { // NEW
+                totalSpends += amount;
+            }
+            
+            transactions.push({
+                type,
+                description,
+                amount,
+                date: new Date().toLocaleDateString('en-US', { hour: '2-digit', minute: '2-digit' })
+            });
+            saveWalletData();
+            updateUI();
+        }
+
+        // --- Modal & Message Handlers ---
+
+        const modalBackdrop = document.getElementById('modal-backdrop');
+        const modalContent = document.getElementById('modal-content');
+
+        function showMessageBox(title, message) {
+             const html = `
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">${title}</h3>
+                <p class="text-gray-600 mb-6">${message}</p>
+                <button onclick="closeModal()" class="w-full bg-gray-800 hover:bg-gray-700 text-white py-2 rounded-lg transition">Close</button>
+            `;
+            openModal(html);
+        }
+
+        function openModal(html) {
+            modalContent.innerHTML = html;
+            modalBackdrop.classList.remove('hidden');
+            modalBackdrop.classList.add('flex');
+        }
+
+        function closeModal() {
+            modalBackdrop.classList.remove('flex');
+            modalBackdrop.classList.add('hidden');
+        }
+
+        // --- Feature Modals ---
+
+        function openDepositModal() {
+            const html = `
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">Deposit Funds</h3>
+                <label for="deposit-amount" class="block text-sm font-medium text-gray-700 mb-1">Amount ($)</label>
+                <input type="number" id="deposit-amount" class="w-full p-2 border border-gray-300 rounded-lg mb-4 focus:ring-green-500 focus:border-green-500" placeholder="e.g., 100.00">
+                <button onclick="processDeposit()" class="w-full bg-green-500 hover:bg-green-600 text-white py-2 rounded-lg transition">Confirm Deposit</button>
+                <button onclick="closeModal()" class="w-full mt-2 text-gray-500 hover:text-gray-700 py-2 rounded-lg">Cancel</button>
+            `;
+            openModal(html);
+        }
+
+        function processDeposit() {
+            const amount = parseFloat(document.getElementById('deposit-amount').value);
+            if (amount > 0 && !isNaN(amount)) {
+                balance += amount;
+                addTransaction('deposit', 'Deposit from Bank Account', amount);
+                showMessageBox("Success", formatCurrency(amount) + " has been added to your balance.");
+            } else {
+                showMessageBox("Error", "Please enter a valid amount greater than zero.");
+            }
+        }
+
+        function openReceiveModal() {
+            const walletId = document.getElementById('wallet-id-display').textContent.replace('ID: ', '');
+            
+            const html = `
+                <h3 class="text-lg font-semibold text-gray-800 mb-4 text-center">Receive Money</h3>
+                <p class="text-sm text-center text-gray-600 mb-4">Share your details or use the simulated QR code below to receive funds.</p>
+                
+                <!-- Simulated QR Code Placeholder -->
+                <div class="p-4 bg-white rounded-lg mb-4 text-center border-4 border-gray-400">
+                    <div class="w-32 h-32 bg-gray-900 mx-auto mb-2 flex items-center justify-center text-white text-3xl font-bold rounded-md">
+                        [QR]
+                    </div>
+                </div>
+
+                <div class="text-sm space-y-2 mb-6 p-3 bg-gray-100 rounded-lg">
+                    <p class="font-medium text-gray-800">Wallet ID: <span class="text-gray-800 font-bold">${walletId}</span></p>
+                    <p class="font-medium text-gray-800">Mobile: <span class="text-gray-800 font-bold">${mobileNumber}</span></p>
+                </div>
+                
+                <button onclick="closeModal()" class="w-full bg-gray-800 hover:bg-gray-700 text-white py-2 rounded-lg transition">Close</button>
+            `;
+            openModal(html);
+        }
+
+
+        function openSendModal() {
+            // Updated to use the structured CONTACTS list
+            const options = CONTACTS.map(contact => 
+                `<option value="${contact.name} (${contact.mobile})">${contact.name} (${contact.mobile})</option>`
+            ).join('');
+
+            const html = `
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">Send Money</h3>
+                <label for="send-recipient" class="block text-sm font-medium text-gray-700 mb-1">Recipient (Contact/Mobile)</label>
+                <select id="send-recipient" class="w-full p-2 border border-gray-300 rounded-lg mb-4 focus:ring-red-500 focus:border-red-500">
+                    ${options}
+                </select>
+                <label for="send-amount" class="block text-sm font-medium text-gray-700 mb-1">Amount ($)</label>
+                <input type="number" id="send-amount" class="w-full p-2 border border-gray-300 rounded-lg mb-4 focus:ring-red-500 focus:border-red-500" placeholder="e.g., 25.00">
+                <button onclick="processSend()" class="w-full bg-red-500 hover:bg-red-600 text-white py-2 rounded-lg transition">Confirm Send</button>
+                <button onclick="closeModal()" class="w-full mt-2 text-gray-500 hover:text-gray-700 py-2 rounded-lg">Cancel</button>
+            `;
+            openModal(html);
+        }
+
+        function processSend() {
+            const amount = parseFloat(document.getElementById('send-amount').value);
+            // The recipient string now includes Name and Mobile: "Jane Doe (555-987-6543)"
+            const recipient = document.getElementById('send-recipient').value;
+
+            if (isNaN(amount) || amount <= 0) {
+                showMessageBox("Error", "Please enter a valid amount greater than zero.");
+            } else if (amount > balance) {
+                showMessageBox("Error", "Insufficient funds. Your current balance is " + formatCurrency(balance) + ".");
+            } else {
+                balance -= amount;
+                // Log the transaction using the full recipient string for clarity
+                addTransaction('send', `Sent to ${recipient}`, amount);
+                showMessageBox("Success", formatCurrency(amount) + ` sent to ${recipient}.`);
+                // Update balance display to reflect change, regardless of visibility setting
+                updateBalanceDisplay(); 
+            }
+        }
+
+        function openRequestModal() {
+            // Updated to use the structured CONTACTS list for Request
+            const options = CONTACTS.map(contact => 
+                `<option value="${contact.name} (${contact.mobile})">${contact.name} (${contact.mobile})</option>`
+            ).join('');
+
+            const html = `
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">Request Money</h3>
+                <p class="text-sm text-gray-600 mb-4">This action is simulated and does not affect your balance.</p>
+                <label for="request-contact" class="block text-sm font-medium text-gray-700 mb-1">Request From</label>
+                <select id="request-contact" class="w-full p-2 border border-gray-300 rounded-lg mb-4 focus:ring-blue-500 focus:border-blue-500">
+                    ${options}
+                </select>
+                <label for="request-amount" class="block text-sm font-medium text-gray-700 mb-1">Amount ($)</label>
+                <input type="number" id="request-amount" class="w-full p-2 border border-gray-300 rounded-lg mb-4 focus:ring-blue-500 focus:border-blue-500" placeholder="e.g., 100.00">
+                <button onclick="processRequest()" class="w-full bg-blue-500 hover:bg-blue-600 text-white py-2 rounded-lg transition">Send Request</button>
+                <button onclick="closeModal()" class="w-full mt-2 text-gray-500 hover:text-gray-700 py-2 rounded-lg">Cancel</button>
+            `;
+            openModal(html);
+        }
+
+        function processRequest() {
+            const amount = parseFloat(document.getElementById('request-amount').value);
+            const contact = document.getElementById('request-contact').value;
+            
+            if (amount > 0 && !isNaN(amount)) {
+                addTransaction('request', `Requested from ${contact}`, amount);
+                showMessageBox("Request Sent", `A request for ${formatCurrency(amount)} has been sent to ${contact}.`);
+            } else {
+                showMessageBox("Error", "Please enter a valid amount greater than zero.");
+            }
+        }
+
+        function copyWalletId() {
+            // Simulated copy function
+            const idText = document.getElementById('wallet-id-display').textContent;
+            const copyButton = document.getElementById('copy-id-btn');
+            
+            // Use execCommand for broader compatibility in sandboxed environments
+            const tempInput = document.createElement('input');
+            document.body.appendChild(tempInput);
+            tempInput.setAttribute('value', idText.replace('ID: ', ''));
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            // Visual feedback
+            const originalText = copyButton.textContent;
+            copyButton.textContent = 'ID Copied!';
+            setTimeout(() => {
+                copyButton.textContent = originalText;
+            }, 1500);
+        }
+
+        // --- PIN Management ---
+
+        function pinLockScreen() {
+            const html = `
+                <h2 class="text-xl font-bold text-center text-gray-800 mb-4">Security Check</h2>
+                <label for="pin-input" class="block text-sm font-medium text-gray-700 mb-1">Enter PIN (Default: 1234)</label>
+                <input type="password" id="pin-input" class="w-full p-3 border border-gray-300 rounded-lg mb-4 text-center text-xl tracking-widest" maxlength="4" placeholder="••••">
+                <button onclick="unlockWallet()" class="w-full bg-gray-800 hover:bg-gray-700 text-white font-bold py-3 rounded-lg transition">Unlock Wallet</button>
+            `;
+            openModal(html);
+            document.getElementById('pin-input').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    unlockWallet();
+                }
+            });
+        }
+        
+        function pinCheckForVisibility() {
+            const html = `
+                <h2 class="text-xl font-bold text-center text-gray-800 mb-4">Confirm Identity</h2>
+                <p class="text-sm text-gray-600 mb-4 text-center">Enter your PIN to view the current balance.</p>
+                <label for="pin-input-vis" class="block text-sm font-medium text-gray-700 mb-1">Enter PIN</label>
+                <input type="password" id="pin-input-vis" class="w-full p-3 border border-gray-300 rounded-lg mb-4 text-center text-xl tracking-widest" maxlength="4" placeholder="••••">
+                <button onclick="processPinForVisibility()" class="w-full bg-gray-800 hover:bg-gray-700 text-white font-bold py-3 rounded-lg transition">Show Balance</button>
+            `;
+            openModal(html);
+            document.getElementById('pin-input-vis').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    processPinForVisibility();
+                }
+            });
+        }
+
+        function processPinForVisibility() {
+            const inputPin = document.getElementById('pin-input-vis').value;
+            if (inputPin === pin) {
+                isBalanceVisible = true; // Set visibility state
+                updateBalanceDisplay();   // Update UI
+                closeModal();             // Close the PIN modal
+            } else {
+                // Show error, keep balance hidden, and close the pin check modal
+                closeModal(); 
+                showMessageBox("Access Denied", "Incorrect PIN. Balance remains hidden.");
+            }
+        }
+
+        function unlockWallet() {
+            const inputPin = document.getElementById('pin-input').value;
+            if (inputPin === pin) {
+                closeModal();
+                document.getElementById('wallet-app').classList.remove('hidden');
+                updateUI();
+            } else {
+                showMessageBox("Access Denied", "Incorrect PIN. Please try again.");
+            }
+        }
+
+        function resetPinModal() {
+            const html = `
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">Change PIN</h3>
+                <label for="old-pin" class="block text-sm font-medium text-gray-700 mb-1">Current PIN</label>
+                <input type="password" id="old-pin" class="w-full p-2 border border-gray-300 rounded-lg mb-3" maxlength="4" placeholder="••••">
+                <label for="new-pin" class="block text-sm font-medium text-gray-700 mb-1">New PIN (4 digits)</label>
+                <input type="password" id="new-pin" class="w-full p-2 border border-gray-300 rounded-lg mb-4" maxlength="4" placeholder="••••">
+                <button onclick="processPinChange()" class="w-full bg-yellow-500 hover:bg-yellow-600 text-white py-2 rounded-lg transition">Confirm Change</button>
+                <button onclick="closeModal()" class="w-full mt-2 text-gray-500 hover:text-gray-700 py-2 rounded-lg">Cancel</button>
+            `;
+            openModal(html);
+        }
+
+        function processPinChange() {
+            const oldPinInput = document.getElementById('old-pin').value;
+            const newPinInput = document.getElementById('new-pin').value;
+
+            if (oldPinInput !== pin) {
+                showMessageBox("Error", "Current PIN is incorrect.");
+            } else if (newPinInput.length !== 4 || isNaN(newPinInput)) {
+                 showMessageBox("Error", "New PIN must be exactly 4 digits.");
+            } else {
+                pin = newPinInput;
+                saveWalletData();
+                showMessageBox("Success", "Your PIN has been successfully changed.");
+            }
+        }
+
+
+        // --- Initialization ---
+
+        window.onload = function() {
+            loadWalletData();
+            // Assign a simulated ID on load
+            const randomId = Math.random().toString(36).substring(2, 10).toUpperCase();
+            document.getElementById('wallet-id-display').textContent = 'ID: ' + randomId;
+            document.getElementById('mobile-display').textContent = 'Mobile: ' + mobileNumber; // Display mobile number
+            pinLockScreen(); // Always start with the lock screen
+        };
+        
+        // Listen for clicks on the backdrop to close the modal (but not during PIN entry)
+        modalBackdrop.addEventListener('click', (e) => {
+            if (e.target.id === 'modal-backdrop' && !document.getElementById('pin-input') && !document.getElementById('pin-input-vis')) {
+                closeModal();
+            }
+        });
+        
+    </script>
+</body>
+</html>
